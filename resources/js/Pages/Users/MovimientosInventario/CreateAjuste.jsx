@@ -1,4 +1,4 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import AppLayout from '@/Layouts/AppLayout';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -28,7 +28,7 @@ export default function CreateAjuste({ inventarios = [] }) {
     };
 
     return (
-        <AuthenticatedLayout
+        <AppLayout
             user={auth.user}
             header={
                 <div className="flex items-center justify-between">
@@ -184,6 +184,6 @@ export default function CreateAjuste({ inventarios = [] }) {
                     </div>
                 </div>
             </div>
-        </AuthenticatedLayout>
+        </AppLayout>
     );
 }

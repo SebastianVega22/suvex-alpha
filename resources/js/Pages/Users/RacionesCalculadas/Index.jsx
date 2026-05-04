@@ -1,11 +1,11 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import AppLayout from '@/Layouts/AppLayout';
 import { Head, usePage } from '@inertiajs/react';
 
 export default function Index({ raciones = [] }) {
     const { auth, flash } = usePage().props;
 
     return (
-        <AuthenticatedLayout
+        <AppLayout
             user={auth.user}
             header={
                 <h2 className="text-xl font-semibold text-gray-800">
@@ -120,6 +120,6 @@ export default function Index({ raciones = [] }) {
                     </div>
                 </div>
             </div>
-        </AuthenticatedLayout>
+        </AppLayout>
     );
 }

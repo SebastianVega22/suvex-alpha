@@ -23,6 +23,15 @@ class EventoReproductivo extends Model
         'fecha_probable_parto',
         'fecha_probable_secado',
         'cantidad_pajillas_usadas',
+
+        // Datos de parto / cría
+        'cria_codigo',
+        'cria_sexo',
+        'cria_viva',
+        'cria_peso_kg',
+        'tipo_parto',
+        'parto_complicado',
+
         'responsable',
         'observaciones',
         'activo',
@@ -34,6 +43,9 @@ class EventoReproductivo extends Model
         'fecha_probable_parto' => 'date',
         'fecha_probable_secado' => 'date',
         'cantidad_pajillas_usadas' => 'decimal:2',
+        'cria_viva' => 'boolean',
+        'cria_peso_kg' => 'decimal:2',
+        'parto_complicado' => 'boolean',
         'activo' => 'boolean',
     ];
 

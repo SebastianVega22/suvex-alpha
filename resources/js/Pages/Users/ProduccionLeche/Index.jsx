@@ -1,4 +1,4 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import AppLayout from '@/Layouts/AppLayout';
 import { Head, Link, usePage } from '@inertiajs/react';
 
 export default function Index({ producciones = [] }) {
@@ -13,7 +13,7 @@ export default function Index({ producciones = [] }) {
     };
 
     return (
-        <AuthenticatedLayout
+        <AppLayout
             user={auth.user}
             header={
                 <div className="flex items-center justify-between">
@@ -137,6 +137,6 @@ export default function Index({ producciones = [] }) {
                     </div>
                 </div>
             </div>
-        </AuthenticatedLayout>
+        </AppLayout>
     );
 }

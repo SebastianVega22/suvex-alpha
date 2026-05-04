@@ -1,4 +1,4 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import AppLayout from '@/Layouts/AppLayout';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
@@ -33,7 +33,7 @@ export default function Index({ inventarios = [] }) {
     };
 
     return (
-        <AuthenticatedLayout
+        <AppLayout
             user={auth.user}
             header={
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -237,6 +237,6 @@ export default function Index({ inventarios = [] }) {
                     </div>
                 </div>
             )}
-        </AuthenticatedLayout>
+        </AppLayout>
     );
 }

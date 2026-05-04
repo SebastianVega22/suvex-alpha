@@ -1,4 +1,4 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import AppLayout from '@/Layouts/AppLayout';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
@@ -19,6 +19,14 @@ export default function Edit({ evento, ganado = [], pajillas = [] }) {
         observacion_celo: evento.observacion_celo ?? '',
         resultado: evento.resultado ?? 'pendiente',
         cantidad_pajillas_usadas: evento.cantidad_pajillas_usadas ?? '',
+
+        cria_codigo: evento.cria_codigo ?? '',
+        cria_sexo: evento.cria_sexo ?? '',
+        cria_viva: evento.cria_viva ?? true,
+        cria_peso_kg: evento.cria_peso_kg ?? '',
+        tipo_parto: evento.tipo_parto ?? '',
+        parto_complicado: evento.parto_complicado ?? false,
+
         responsable: evento.responsable ?? '',
         observaciones: evento.observaciones ?? '',
         activo: evento.activo ?? true,
@@ -30,6 +38,19 @@ export default function Edit({ evento, ganado = [], pajillas = [] }) {
 
     const esServicio = ['inseminacion', 'monta'].includes(data.tipo_evento);
     const usaPajilla = data.tipo_evento === 'inseminacion';
+    const esParto = data.tipo_evento === 'parto';
+
+    const resultadoOptions = esParto
+        ? [
+              { value: 'exitoso', label: 'Exitoso' },
+              { value: 'complicado', label: 'Complicado' },
+              { value: 'perdida', label: 'Pérdida' },
+          ]
+        : [
+              { value: 'pendiente', label: 'Pendiente' },
+              { value: 'prenada', label: 'Preñada' },
+              { value: 'vacia', label: 'Vacía' },
+          ];
 
     const calcularFechas = () => {
         if (!esServicio || !data.fecha_evento) {
@@ -68,7 +89,7 @@ export default function Edit({ evento, ganado = [], pajillas = [] }) {
     };
 
     return (
-        <AuthenticatedLayout
+        <AppLayout
             user={auth.user}
             header={
                 <div className="flex items-center justify-between">
@@ -130,9 +151,17 @@ export default function Edit({ evento, ganado = [], pajillas = [] }) {
                                             setData((current) => ({
                                                 ...current,
                                                 tipo_evento: value,
+                                                resultado: value === 'parto' ? 'exitoso' : 'pendiente',
                                                 metodo: value === 'inseminacion' ? 'ia' : value === 'monta' ? 'monta' : '',
                                                 inventario_id: value === 'inseminacion' ? current.inventario_id : '',
                                                 cantidad_pajillas_usadas: value === 'inseminacion' ? current.cantidad_pajillas_usadas : '',
+
+                                                cria_codigo: value === 'parto' ? current.cria_codigo : '',
+                                                cria_sexo: value === 'parto' ? current.cria_sexo : '',
+                                                cria_viva: value === 'parto' ? current.cria_viva : true,
+                                                cria_peso_kg: value === 'parto' ? current.cria_peso_kg : '',
+                                                tipo_parto: value === 'parto' ? current.tipo_parto : '',
+                                                parto_complicado: value === 'parto' ? current.parto_complicado : false,
                                             }));
                                         }}
                                         className="mt-2 block w-full rounded-xl border-gray-300 px-4 py-3 shadow-sm focus:border-green-600 focus:ring-green-600"
@@ -169,9 +198,11 @@ export default function Edit({ evento, ganado = [], pajillas = [] }) {
                                         onChange={(e) => setData('resultado', e.target.value)}
                                         className="mt-2 block w-full rounded-xl border-gray-300 px-4 py-3 shadow-sm focus:border-green-600 focus:ring-green-600"
                                     >
-                                        <option value="pendiente">Pendiente</option>
-                                        <option value="prenada">Preñada</option>
-                                        <option value="vacia">Vacía</option>
+                                        {resultadoOptions.map((option) => (
+                                            <option key={option.value} value={option.value}>
+                                                {option.label}
+                                            </option>
+                                        ))}
                                     </select>
                                     <InputError message={errors.resultado} className="mt-2" />
                                 </div>
@@ -269,6 +300,110 @@ export default function Edit({ evento, ganado = [], pajillas = [] }) {
                                 </div>
                             )}
 
+                            {esParto && (
+                                <div className="border-t pt-8">
+                                    <h3 className="text-lg font-semibold text-gray-900">
+                                        Datos del parto y la cría
+                                    </h3>
+
+                                    <p className="mt-1 text-sm text-gray-500">
+                                        Estos datos quedan como historial de parto. Si registras una cría viva con código, se creará automáticamente en el hato.
+                                    </p>
+
+                                    <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+                                        <div>
+                                            <InputLabel htmlFor="tipo_parto" value="Tipo de parto" />
+                                            <select
+                                                id="tipo_parto"
+                                                value={data.tipo_parto}
+                                                onChange={(e) => setData('tipo_parto', e.target.value)}
+                                                className="mt-2 block w-full rounded-xl border-gray-300 px-4 py-3 shadow-sm focus:border-green-600 focus:ring-green-600"
+                                            >
+                                                <option value="">Seleccione</option>
+                                                <option value="normal">Normal</option>
+                                                <option value="asistido">Asistido</option>
+                                                <option value="cesarea">Cesárea</option>
+                                                <option value="distocico">Distócico</option>
+                                            </select>
+                                            <InputError message={errors.tipo_parto} className="mt-2" />
+                                        </div>
+
+                                        <div>
+                                            <InputLabel htmlFor="parto_complicado" value="¿Parto complicado?" />
+                                            <select
+                                                id="parto_complicado"
+                                                value={data.parto_complicado ? '1' : '0'}
+                                                onChange={(e) => setData('parto_complicado', e.target.value === '1')}
+                                                className="mt-2 block w-full rounded-xl border-gray-300 px-4 py-3 shadow-sm focus:border-green-600 focus:ring-green-600"
+                                            >
+                                                <option value="0">No</option>
+                                                <option value="1">Sí</option>
+                                            </select>
+                                            <InputError message={errors.parto_complicado} className="mt-2" />
+                                        </div>
+
+                                        <div>
+                                            <InputLabel htmlFor="cria_viva" value="¿Cría viva?" />
+                                            <select
+                                                id="cria_viva"
+                                                value={data.cria_viva ? '1' : '0'}
+                                                onChange={(e) => setData('cria_viva', e.target.value === '1')}
+                                                className="mt-2 block w-full rounded-xl border-gray-300 px-4 py-3 shadow-sm focus:border-green-600 focus:ring-green-600"
+                                            >
+                                                <option value="1">Sí</option>
+                                                <option value="0">No</option>
+                                            </select>
+                                            <InputError message={errors.cria_viva} className="mt-2" />
+                                        </div>
+
+                                        <div>
+                                            <InputLabel htmlFor="cria_sexo" value="Sexo de la cría" />
+                                            <select
+                                                id="cria_sexo"
+                                                value={data.cria_sexo}
+                                                onChange={(e) => setData('cria_sexo', e.target.value)}
+                                                disabled={!data.cria_viva}
+                                                className="mt-2 block w-full rounded-xl border-gray-300 px-4 py-3 shadow-sm focus:border-green-600 focus:ring-green-600 disabled:bg-gray-100"
+                                            >
+                                                <option value="">Seleccione</option>
+                                                <option value="hembra">Hembra</option>
+                                                <option value="macho">Macho</option>
+                                            </select>
+                                            <InputError message={errors.cria_sexo} className="mt-2" />
+                                        </div>
+
+                                        <div>
+                                            <InputLabel htmlFor="cria_codigo" value="Código de la cría" />
+                                            <TextInput
+                                                id="cria_codigo"
+                                                value={data.cria_codigo}
+                                                className="mt-2 block w-full rounded-xl"
+                                                onChange={(e) => setData('cria_codigo', e.target.value)}
+                                                placeholder="Ej: T-001"
+                                                disabled={!data.cria_viva}
+                                            />
+                                            <InputError message={errors.cria_codigo} className="mt-2" />
+                                        </div>
+
+                                        <div>
+                                            <InputLabel htmlFor="cria_peso_kg" value="Peso de la cría (kg)" />
+                                            <TextInput
+                                                id="cria_peso_kg"
+                                                type="number"
+                                                min="0"
+                                                step="0.01"
+                                                value={data.cria_peso_kg}
+                                                className="mt-2 block w-full rounded-xl"
+                                                onChange={(e) => setData('cria_peso_kg', e.target.value)}
+                                                placeholder="Ej: 35"
+                                                disabled={!data.cria_viva}
+                                            />
+                                            <InputError message={errors.cria_peso_kg} className="mt-2" />
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
                             {esServicio && (
                                 <div className="rounded-2xl border border-green-100 bg-green-50 p-4">
                                     <h4 className="text-sm font-semibold text-green-800">
@@ -358,6 +493,6 @@ export default function Edit({ evento, ganado = [], pajillas = [] }) {
                     </div>
                 </div>
             </div>
-        </AuthenticatedLayout>
+        </AppLayout>
     );
 }

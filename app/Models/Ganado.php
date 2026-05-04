@@ -6,39 +6,45 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use App\Models\MovimientoGanado;
+use App\Models\EventoReproductivo;
+use App\Models\HistorialClinico;
+use App\Models\ProduccionLeche;
+use App\Models\RacionCalculada;
 class Ganado extends Model
 {
     protected $table = 'ganado';
 
     protected $fillable = [
-        'empresa_id',
-        'codigo',
-        'nombre',
-        'especie',
-        'raza',
-        'color',
-        'sexo',
-        'edad_meses',
-        'peso_kg',
-        'fecha_parto',
-        'condicion_corporal',
-        'estado_reproductivo',
-        'origen',
-        'fecha_ingreso',
-        'categoria',
-        'estado',
-        'madre_id',
-        'padre_id',
-        'foto_path',
-        'qr_path',
-        'notas',
-        'activo',
-    ];
+    'empresa_id',
+    'codigo',
+    'nombre',
+    'especie',
+    'raza',
+    'color',
+    'sexo',
+    'edad_meses',
+    'peso_kg',
+    'fecha_parto',
+    'numero_partos',
+    'estado_reproductivo',
+    'condicion_corporal',
+    'origen',
+    'fecha_ingreso',
+    'categoria',
+    'estado',
+    'madre_id',
+    'padre_id',
+    'foto_path',
+    'qr_path',
+    'notas',
+    'activo',
+];
 
     protected $casts = [
         'edad_meses' => 'integer',
         'peso_kg' => 'decimal:2',
         'condicion_corporal' => 'decimal:2',
+        'numero_partos' => 'integer',
         'fecha_parto' => 'date',
         'fecha_ingreso' => 'date',
         'activo' => 'boolean',

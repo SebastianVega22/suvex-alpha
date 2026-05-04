@@ -9,6 +9,7 @@ use App\Models\Inventario;
 use App\Services\InventarioMovimientoService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use RuntimeException;
 
@@ -42,6 +43,14 @@ class EventoReproductivoController extends Controller
                     'fecha_probable_parto' => optional($item->fecha_probable_parto)->format('Y-m-d'),
                     'fecha_probable_secado' => optional($item->fecha_probable_secado)->format('Y-m-d'),
                     'cantidad_pajillas_usadas' => $item->cantidad_pajillas_usadas,
+
+                    'cria_codigo' => $item->cria_codigo,
+                    'cria_sexo' => $item->cria_sexo,
+                    'cria_viva' => $item->cria_viva,
+                    'cria_peso_kg' => $item->cria_peso_kg,
+                    'tipo_parto' => $item->tipo_parto,
+                    'parto_complicado' => $item->parto_complicado,
+
                     'responsable' => $item->responsable,
                     'observaciones' => $item->observaciones,
                     'activo' => $item->activo,
@@ -94,23 +103,12 @@ class EventoReproductivoController extends Controller
     {
         $user = auth()->user();
 
-        $validated = $request->validate([
-            'ganado_id' => ['required', 'exists:ganado,id'],
-            'inventario_id' => ['nullable', 'exists:inventarios,id'],
-            'tipo_evento' => ['required', 'in:celo,inseminacion,monta,palpacion,diagnostico_prenez,aborto,parto,secado'],
-            'fecha_evento' => ['required', 'date'],
-            'metodo' => ['nullable', 'in:ia,monta'],
-            'toro_nombre' => ['nullable', 'string', 'max:255'],
-            'observacion_celo' => ['nullable', 'string'],
-            'resultado' => ['required', 'in:pendiente,prenada,vacia'],
-            'cantidad_pajillas_usadas' => ['nullable', 'numeric', 'min:0'],
-            'responsable' => ['nullable', 'string', 'max:255'],
-            'observaciones' => ['nullable', 'string'],
-            'activo' => ['required', 'boolean'],
-        ]);
+        $validated = $this->validateEvento($request);
 
         $animal = Ganado::where('empresa_id', $user->company_id)
             ->findOrFail($validated['ganado_id']);
+
+        $this->validarEventoSegunAnimal($animal, $validated);
 
         $pajilla = null;
 
@@ -140,6 +138,14 @@ class EventoReproductivoController extends Controller
                 'fecha_probable_parto' => $fechaParto,
                 'fecha_probable_secado' => $fechaSecado,
                 'cantidad_pajillas_usadas' => $validated['cantidad_pajillas_usadas'] ?? null,
+
+                'cria_codigo' => $validated['cria_codigo'] ?? null,
+                'cria_sexo' => $validated['cria_sexo'] ?? null,
+                'cria_viva' => $validated['cria_viva'] ?? null,
+                'cria_peso_kg' => $validated['cria_peso_kg'] ?? null,
+                'tipo_parto' => $validated['tipo_parto'] ?? null,
+                'parto_complicado' => $validated['parto_complicado'] ?? false,
+
                 'responsable' => $validated['responsable'] ?? null,
                 'observaciones' => $validated['observaciones'] ?? null,
                 'activo' => $validated['activo'],
@@ -147,7 +153,7 @@ class EventoReproductivoController extends Controller
 
             $this->inventarioMovimientoService->registrarSalidaReproductiva($evento);
 
-            $this->actualizarEstadoAnimal($animal, $evento);
+            $this->actualizarEstadoAnimal($animal, $evento, sumarParto: true);
         } catch (RuntimeException $e) {
             return back()
                 ->withErrors([
@@ -207,6 +213,14 @@ class EventoReproductivoController extends Controller
                 'fecha_probable_parto' => optional($eventoReproductivo->fecha_probable_parto)->format('Y-m-d'),
                 'fecha_probable_secado' => optional($eventoReproductivo->fecha_probable_secado)->format('Y-m-d'),
                 'cantidad_pajillas_usadas' => $eventoReproductivo->cantidad_pajillas_usadas,
+
+                'cria_codigo' => $eventoReproductivo->cria_codigo,
+                'cria_sexo' => $eventoReproductivo->cria_sexo,
+                'cria_viva' => $eventoReproductivo->cria_viva,
+                'cria_peso_kg' => $eventoReproductivo->cria_peso_kg,
+                'tipo_parto' => $eventoReproductivo->tipo_parto,
+                'parto_complicado' => $eventoReproductivo->parto_complicado,
+
                 'responsable' => $eventoReproductivo->responsable,
                 'observaciones' => $eventoReproductivo->observaciones,
                 'activo' => $eventoReproductivo->activo,
@@ -222,23 +236,14 @@ class EventoReproductivoController extends Controller
 
         $user = auth()->user();
 
-        $validated = $request->validate([
-            'ganado_id' => ['required', 'exists:ganado,id'],
-            'inventario_id' => ['nullable', 'exists:inventarios,id'],
-            'tipo_evento' => ['required', 'in:celo,inseminacion,monta,palpacion,diagnostico_prenez,aborto,parto,secado'],
-            'fecha_evento' => ['required', 'date'],
-            'metodo' => ['nullable', 'in:ia,monta'],
-            'toro_nombre' => ['nullable', 'string', 'max:255'],
-            'observacion_celo' => ['nullable', 'string'],
-            'resultado' => ['required', 'in:pendiente,prenada,vacia'],
-            'cantidad_pajillas_usadas' => ['nullable', 'numeric', 'min:0'],
-            'responsable' => ['nullable', 'string', 'max:255'],
-            'observaciones' => ['nullable', 'string'],
-            'activo' => ['required', 'boolean'],
-        ]);
+        $validated = $this->validateEvento($request);
 
         $animal = Ganado::where('empresa_id', $user->company_id)
             ->findOrFail($validated['ganado_id']);
+
+        $this->validarEventoSegunAnimal($animal, $validated);
+
+        $eraParto = $eventoReproductivo->tipo_evento === 'parto';
 
         $pajilla = null;
 
@@ -269,6 +274,14 @@ class EventoReproductivoController extends Controller
                 'fecha_probable_parto' => $fechaParto,
                 'fecha_probable_secado' => $fechaSecado,
                 'cantidad_pajillas_usadas' => $validated['cantidad_pajillas_usadas'] ?? null,
+
+                'cria_codigo' => $validated['cria_codigo'] ?? null,
+                'cria_sexo' => $validated['cria_sexo'] ?? null,
+                'cria_viva' => $validated['cria_viva'] ?? null,
+                'cria_peso_kg' => $validated['cria_peso_kg'] ?? null,
+                'tipo_parto' => $validated['tipo_parto'] ?? null,
+                'parto_complicado' => $validated['parto_complicado'] ?? false,
+
                 'responsable' => $validated['responsable'] ?? null,
                 'observaciones' => $validated['observaciones'] ?? null,
                 'activo' => $validated['activo'],
@@ -276,7 +289,11 @@ class EventoReproductivoController extends Controller
 
             $this->inventarioMovimientoService->registrarSalidaReproductiva($eventoReproductivo);
 
-            $this->actualizarEstadoAnimal($animal, $eventoReproductivo);
+            $this->actualizarEstadoAnimal(
+                $animal,
+                $eventoReproductivo,
+                sumarParto: !$eraParto
+            );
         } catch (RuntimeException $e) {
             return back()
                 ->withErrors([
@@ -288,6 +305,71 @@ class EventoReproductivoController extends Controller
         return redirect()
             ->route('users.eventos-reproductivos.index')
             ->with('success', 'Evento reproductivo actualizado correctamente.');
+    }
+
+    private function validateEvento(Request $request): array
+    {
+        return $request->validate([
+            'ganado_id' => ['required', 'exists:ganado,id'],
+            'inventario_id' => ['nullable', 'exists:inventarios,id'],
+
+            'tipo_evento' => [
+                'required',
+                'in:celo,inseminacion,monta,palpacion,diagnostico_prenez,aborto,parto,secado',
+            ],
+
+            'fecha_evento' => ['required', 'date'],
+            'metodo' => ['nullable', 'in:ia,monta'],
+            'toro_nombre' => ['nullable', 'string', 'max:255'],
+            'observacion_celo' => ['nullable', 'string'],
+
+            'resultado' => [
+                'required',
+                'in:pendiente,prenada,vacia,exitoso,complicado,perdida',
+            ],
+
+            'cantidad_pajillas_usadas' => ['nullable', 'numeric', 'min:0'],
+
+            'cria_codigo' => ['nullable', 'string', 'max:50'],
+            'cria_sexo' => ['nullable', 'in:hembra,macho'],
+            'cria_viva' => ['nullable', 'boolean'],
+            'cria_peso_kg' => ['nullable', 'numeric', 'min:0'],
+            'tipo_parto' => ['nullable', 'in:normal,asistido,cesarea,distocico'],
+            'parto_complicado' => ['nullable', 'boolean'],
+
+            'responsable' => ['nullable', 'string', 'max:255'],
+            'observaciones' => ['nullable', 'string'],
+            'activo' => ['required', 'boolean'],
+        ]);
+    }
+
+    private function validarEventoSegunAnimal(Ganado $animal, array $validated): void
+    {
+        if ($validated['tipo_evento'] === 'parto' && $animal->sexo !== 'hembra') {
+            throw ValidationException::withMessages([
+                'ganado_id' => 'Solo animales hembra pueden registrar partos.',
+            ]);
+        }
+
+        if (
+            $validated['tipo_evento'] === 'parto'
+            && ($validated['cria_viva'] ?? false)
+            && empty($validated['cria_codigo'])
+        ) {
+            throw ValidationException::withMessages([
+                'cria_codigo' => 'Si la cría está viva, debes registrar un código para crearla en el hato.',
+            ]);
+        }
+
+        if (
+            $validated['tipo_evento'] === 'parto'
+            && ($validated['cria_viva'] ?? false)
+            && empty($validated['cria_sexo'])
+        ) {
+            throw ValidationException::withMessages([
+                'cria_sexo' => 'Si la cría está viva, debes seleccionar el sexo.',
+            ]);
+        }
     }
 
     private function calcularFechasReproductivas(string $tipoEvento, string $fechaEvento): array
@@ -305,8 +387,11 @@ class EventoReproductivoController extends Controller
         return [$fechaRevision, $fechaParto, $fechaSecado];
     }
 
-    private function actualizarEstadoAnimal(Ganado $animal, EventoReproductivo $evento): void
-    {
+    private function actualizarEstadoAnimal(
+        Ganado $animal,
+        EventoReproductivo $evento,
+        bool $sumarParto = true
+    ): void {
         if (!$evento->activo) {
             return;
         }
@@ -325,10 +410,18 @@ class EventoReproductivoController extends Controller
             $data['estado_reproductivo'] = 'vacia';
         }
 
+        if ($evento->tipo_evento === 'aborto') {
+            $data['estado_reproductivo'] = 'vacia';
+        }
+
         if ($evento->tipo_evento === 'parto') {
             $data['estado_reproductivo'] = 'lactando';
             $data['fecha_parto'] = $evento->fecha_evento;
             $data['categoria'] = 'vaca_produccion';
+
+            if ($sumarParto) {
+                $data['numero_partos'] = ((int) $animal->numero_partos) + 1;
+            }
         }
 
         if ($evento->tipo_evento === 'secado') {
@@ -339,5 +432,50 @@ class EventoReproductivoController extends Controller
         if (!empty($data)) {
             $animal->update($data);
         }
+
+        if ($evento->tipo_evento === 'parto') {
+            $this->crearCriaSiAplica($animal, $evento);
+        }
+    }
+
+    private function crearCriaSiAplica(Ganado $madre, EventoReproductivo $evento): void
+    {
+        if (!$evento->cria_codigo || !$evento->cria_viva) {
+            return;
+        }
+
+        $existe = Ganado::where('empresa_id', $evento->empresa_id)
+            ->where('codigo', $evento->cria_codigo)
+            ->exists();
+
+        if ($existe) {
+            return;
+        }
+
+        Ganado::create([
+            'empresa_id' => $evento->empresa_id,
+            'codigo' => $evento->cria_codigo,
+            'nombre' => null,
+            'especie' => $madre->especie ?? 'bovino',
+            'raza' => $madre->raza,
+            'color' => null,
+            'sexo' => $evento->cria_sexo ?? 'hembra',
+            'edad_meses' => 0,
+            'peso_kg' => $evento->cria_peso_kg,
+            'fecha_parto' => null,
+            'numero_partos' => 0,
+            'estado_reproductivo' => 'vacia',
+            'condicion_corporal' => null,
+            'origen' => 'nacimiento',
+            'fecha_ingreso' => $evento->fecha_evento,
+            'categoria' => $evento->cria_sexo === 'macho' ? 'ternero' : 'ternera',
+            'estado' => 'activo',
+            'madre_id' => $madre->id,
+            'padre_id' => null,
+            'foto_path' => null,
+            'qr_path' => null,
+            'notas' => 'Cría registrada automáticamente desde evento de parto.',
+            'activo' => true,
+        ]);
     }
 }

@@ -142,44 +142,86 @@ class GanadoController extends Controller
             ->with('success', 'Animal registrado correctamente.');
     }
 
-    public function show(Ganado $ganado)
-    {
-        abort_unless($ganado->empresa_id === auth()->user()->company_id, 403);
+   public function show(Ganado $ganado)
+{
+    abort_unless($ganado->empresa_id === auth()->user()->company_id, 403);
 
-        $ganado->load([
-            'empresa:id,name',
-            'madre:id,codigo,nombre',
-            'padre:id,codigo,nombre',
+    $ganado->load([
+        'madre:id,codigo,nombre',
+        'padre:id,codigo,nombre',
+    ]);
+
+    $historialReproductivo = $ganado->eventosReproductivos()
+        ->latest('fecha_evento')
+        ->take(10)
+        ->get()
+        ->map(fn ($item) => [
+            'id' => $item->id,
+            'tipo_evento' => $item->tipo_evento,
+            'fecha_evento' => optional($item->fecha_evento)->format('Y-m-d'),
+            'resultado' => $item->resultado,
+            'observacion_celo' => $item->observacion_celo,
+            'observaciones' => $item->observaciones,
+            'cria_codigo' => $item->cria_codigo,
+            'cria_sexo' => $item->cria_sexo,
+            'cria_viva' => $item->cria_viva,
+            'tipo_parto' => $item->tipo_parto,
         ]);
 
-        return Inertia::render('Users/Ganado/Show', [
-            'animal' => [
-                'id' => $ganado->id,
-                'codigo' => $ganado->codigo,
-                'nombre' => $ganado->nombre,
-                'especie' => $ganado->especie,
-                'raza' => $ganado->raza,
-                'color' => $ganado->color,
-                'sexo' => $ganado->sexo,
-                'edad_meses' => $ganado->edad_meses,
-                'peso_kg' => $ganado->peso_kg,
-                'fecha_parto' => optional($ganado->fecha_parto)->format('Y-m-d'),
-                'condicion_corporal' => $ganado->condicion_corporal,
-                'estado_reproductivo' => $ganado->estado_reproductivo,
-                'origen' => $ganado->origen,
-                'fecha_ingreso' => optional($ganado->fecha_ingreso)->format('Y-m-d'),
-                'categoria' => $ganado->categoria,
-                'estado' => $ganado->estado,
-                'activo' => $ganado->activo,
-                'foto_url' => $ganado->foto_path ? asset('storage/' . $ganado->foto_path) : null,
-                'qr_path' => $ganado->qr_path,
-                'madre' => $ganado->madre,
-                'padre' => $ganado->padre,
-                'notas' => $ganado->notas,
-            ],
+    $historialClinico = $ganado->historialClinico()
+        ->latest('fecha_inicio')
+        ->take(5)
+        ->get()
+        ->map(fn ($item) => [
+            'id' => $item->id,
+            'tipo_evento' => $item->tipo_evento,
+            'fecha_inicio' => optional($item->fecha_inicio)->format('Y-m-d'),
+            'diagnostico' => $item->diagnostico,
+            'tratamiento' => $item->tratamiento,
         ]);
-    }
 
+    $produccionesRecientes = $ganado->produccionesLeche()
+        ->latest('fecha')
+        ->take(5)
+        ->get()
+        ->map(fn ($item) => [
+            'id' => $item->id,
+            'fecha' => optional($item->fecha)->format('Y-m-d'),
+            'litros_manana' => $item->litros_manana,
+            'litros_tarde' => $item->litros_tarde,
+            'litros_total' => $item->litros_total,
+        ]);
+
+    return Inertia::render('Users/Ganado/Show', [
+        'animal' => [
+            'id' => $ganado->id,
+            'codigo' => $ganado->codigo,
+            'nombre' => $ganado->nombre,
+            'especie' => $ganado->especie,
+            'raza' => $ganado->raza,
+            'color' => $ganado->color,
+            'sexo' => $ganado->sexo,
+            'edad_meses' => $ganado->edad_meses,
+            'peso_kg' => $ganado->peso_kg,
+            'fecha_parto' => optional($ganado->fecha_parto)->format('Y-m-d'),
+            'numero_partos' => $ganado->numero_partos,
+            'estado_reproductivo' => $ganado->estado_reproductivo,
+            'condicion_corporal' => $ganado->condicion_corporal,
+            'origen' => $ganado->origen,
+            'fecha_ingreso' => optional($ganado->fecha_ingreso)->format('Y-m-d'),
+            'categoria' => $ganado->categoria,
+            'estado' => $ganado->estado,
+            'activo' => $ganado->activo,
+            'foto_url' => $ganado->foto_path ? asset('storage/' . $ganado->foto_path) : null,
+            'notas' => $ganado->notas,
+            'madre' => $ganado->madre,
+            'padre' => $ganado->padre,
+        ],
+        'historial_reproductivo' => $historialReproductivo,
+        'historial_clinico' => $historialClinico,
+        'producciones_recientes' => $produccionesRecientes,
+    ]);
+}
     public function edit(Ganado $ganado)
     {
         abort_unless($ganado->empresa_id === auth()->user()->company_id, 403);

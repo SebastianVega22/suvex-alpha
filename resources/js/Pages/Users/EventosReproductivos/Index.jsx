@@ -1,4 +1,4 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import AppLayout from '@/Layouts/AppLayout';
 import { Head, Link, usePage } from '@inertiajs/react';
 
 export default function Index({ eventos = [] }) {
@@ -21,14 +21,115 @@ export default function Index({ eventos = [] }) {
         vacia: 'Vacía',
     };
 
+    const tipoClass = {
+        celo: 'bg-yellow-100 text-yellow-700',
+        inseminacion: 'bg-blue-100 text-blue-700',
+        monta: 'bg-indigo-100 text-indigo-700',
+        palpacion: 'bg-purple-100 text-purple-700',
+        diagnostico_prenez: 'bg-pink-100 text-pink-700',
+        aborto: 'bg-red-100 text-red-700',
+        parto: 'bg-green-100 text-green-700',
+        secado: 'bg-gray-100 text-gray-700',
+    };
+
+    const resultadoClass = {
+        pendiente: 'bg-yellow-100 text-yellow-700',
+        prenada: 'bg-green-100 text-green-700',
+        vacia: 'bg-gray-100 text-gray-700',
+    };
+
+    const renderDetalle = (item) => {
+        if (item.tipo_evento === 'parto') {
+            return (
+                <div className="space-y-1">
+                    <div className="font-semibold text-gray-900">
+                        Cría: {item.cria_codigo || '-'}
+                    </div>
+
+                    <div className="text-xs text-gray-500">
+                        Sexo: {item.cria_sexo || '-'} · {item.cria_viva ? 'Viva' : 'No viva'}
+                    </div>
+
+                    <div className="text-xs text-gray-500">
+                        Parto: {item.tipo_parto || '-'}
+                        {item.parto_complicado ? ' · complicado' : ''}
+                    </div>
+
+                    {item.cria_peso_kg && (
+                        <div className="text-xs text-gray-500">
+                            Peso cría: {item.cria_peso_kg} kg
+                        </div>
+                    )}
+                </div>
+            );
+        }
+
+        if (item.tipo_evento === 'inseminacion') {
+            return (
+                <div className="space-y-1">
+                    <div className="font-semibold text-gray-900">
+                        {item.inventario?.nombre || 'Sin pajilla'}
+                    </div>
+
+                    <div className="text-xs text-gray-500">
+                        Pajillas usadas: {item.cantidad_pajillas_usadas || '-'}
+                    </div>
+
+                    <div className="text-xs text-gray-500">
+                        Método: Inseminación artificial
+                    </div>
+                </div>
+            );
+        }
+
+        if (item.tipo_evento === 'monta') {
+            return (
+                <div className="space-y-1">
+                    <div className="font-semibold text-gray-900">
+                        Toro: {item.toro_nombre || '-'}
+                    </div>
+
+                    <div className="text-xs text-gray-500">
+                        Método: Monta natural
+                    </div>
+                </div>
+            );
+        }
+
+        if (item.tipo_evento === 'diagnostico_prenez') {
+            return (
+                <div className="space-y-1">
+                    <div className="font-semibold text-gray-900">
+                        Diagnóstico: {resultadoLabel[item.resultado] ?? item.resultado}
+                    </div>
+
+                    <div className="text-xs text-gray-500">
+                        {item.observaciones || item.observacion_celo || 'Sin observaciones'}
+                    </div>
+                </div>
+            );
+        }
+
+        return (
+            <div className="text-sm text-gray-700">
+                {item.observaciones || item.observacion_celo || '-'}
+            </div>
+        );
+    };
+
     return (
-        <AuthenticatedLayout
+        <AppLayout
             user={auth.user}
             header={
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                    <h2 className="text-xl font-semibold text-gray-800">
-                        Reproducción e Inseminación
-                    </h2>
+                    <div>
+                        <h2 className="text-xl font-semibold text-gray-800">
+                            Reproducción e Inseminación
+                        </h2>
+                        <p className="mt-1 text-sm text-gray-500">
+                            Historial de celos, servicios, preñez, partos, secados y crías.
+                        </p>
+                    </div>
 
                     <Link
                         href={route('users.eventos-reproductivos.create')}
@@ -54,15 +155,33 @@ export default function Index({ eventos = [] }) {
                             <table className="min-w-full divide-y divide-gray-200">
                                 <thead className="bg-gray-50">
                                     <tr>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">Fecha</th>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">Animal</th>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">Evento</th>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">Resultado</th>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">Pajilla</th>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">Próxima revisión</th>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">Parto probable</th>
-                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">Secado probable</th>
-                                        <th className="px-6 py-4 text-right text-xs font-semibold uppercase text-gray-500">Acciones</th>
+                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">
+                                            Fecha
+                                        </th>
+                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">
+                                            Animal
+                                        </th>
+                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">
+                                            Evento
+                                        </th>
+                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">
+                                            Resultado
+                                        </th>
+                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">
+                                            Detalle
+                                        </th>
+                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">
+                                            Próxima revisión
+                                        </th>
+                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">
+                                            Parto probable
+                                        </th>
+                                        <th className="px-6 py-4 text-left text-xs font-semibold uppercase text-gray-500">
+                                            Secado probable
+                                        </th>
+                                        <th className="px-6 py-4 text-right text-xs font-semibold uppercase text-gray-500">
+                                            Acciones
+                                        </th>
                                     </tr>
                                 </thead>
 
@@ -76,28 +195,36 @@ export default function Index({ eventos = [] }) {
 
                                                 <td className="px-6 py-4 text-sm">
                                                     <div className="font-semibold text-gray-900">
-                                                        {item.ganado?.codigo}
+                                                        {item.ganado?.codigo || '-'}
                                                     </div>
+
                                                     <div className="text-xs text-gray-500">
                                                         {item.ganado?.nombre || 'Sin nombre'} · {item.ganado?.estado_reproductivo || '-'}
                                                     </div>
                                                 </td>
 
-                                                <td className="px-6 py-4 text-sm text-gray-700">
-                                                    {tipoLabel[item.tipo_evento] ?? item.tipo_evento}
+                                                <td className="px-6 py-4">
+                                                    <span
+                                                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                                                            tipoClass[item.tipo_evento] ?? 'bg-gray-100 text-gray-700'
+                                                        }`}
+                                                    >
+                                                        {tipoLabel[item.tipo_evento] ?? item.tipo_evento}
+                                                    </span>
+                                                </td>
+
+                                                <td className="px-6 py-4">
+                                                    <span
+                                                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                                                            resultadoClass[item.resultado] ?? 'bg-gray-100 text-gray-700'
+                                                        }`}
+                                                    >
+                                                        {resultadoLabel[item.resultado] ?? item.resultado ?? '-'}
+                                                    </span>
                                                 </td>
 
                                                 <td className="px-6 py-4 text-sm text-gray-700">
-                                                    {resultadoLabel[item.resultado] ?? item.resultado}
-                                                </td>
-
-                                                <td className="px-6 py-4 text-sm text-gray-700">
-                                                    {item.inventario?.nombre || '-'}
-                                                    {item.cantidad_pajillas_usadas ? (
-                                                        <div className="text-xs text-gray-500">
-                                                            Usadas: {item.cantidad_pajillas_usadas}
-                                                        </div>
-                                                    ) : null}
+                                                    {renderDetalle(item)}
                                                 </td>
 
                                                 <td className="px-6 py-4 text-sm text-gray-700">
@@ -124,7 +251,10 @@ export default function Index({ eventos = [] }) {
                                         ))
                                     ) : (
                                         <tr>
-                                            <td colSpan="9" className="px-6 py-10 text-center text-sm text-gray-500">
+                                            <td
+                                                colSpan="9"
+                                                className="px-6 py-10 text-center text-sm text-gray-500"
+                                            >
                                                 No hay eventos reproductivos registrados.
                                             </td>
                                         </tr>
@@ -133,8 +263,13 @@ export default function Index({ eventos = [] }) {
                             </table>
                         </div>
                     </div>
+
+                    <div className="mt-6 rounded-2xl border border-blue-100 bg-blue-50 p-5 text-sm text-blue-800">
+                        <b>Nota:</b> los eventos tipo parto actualizan la hoja de vida del animal:
+                        último parto, número de partos, estado reproductivo y creación automática de la cría si tiene código.
+                    </div>
                 </div>
             </div>
-        </AuthenticatedLayout>
+        </AppLayout>
     );
 }
